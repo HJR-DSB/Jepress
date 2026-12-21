@@ -1,5 +1,6 @@
 #include<stdio.h>
 #include<string.h>
+#include<math.h>
 
 struct single_char{
         char chr;
@@ -11,6 +12,7 @@ struct single_char{
 
 void cody(int x);
 void reverse(char *a);
+
 int main(int argc, char *argv[]){
     int i, j, ch;
 
@@ -47,7 +49,7 @@ int main(int argc, char *argv[]){
         sum += list[i].times;
     }
     for(i=0; i<128; i++){
-        list[i].fre = list[i].times/(double)sum*100;
+        list[i].fre = list[i].times/(double)sum;
     }
     for(i=0; i<128; i++){
         if(list[i].times!=0)
@@ -55,7 +57,7 @@ int main(int argc, char *argv[]){
     }
 
     struct single_char NA, *min_0, *min_1;
-    NA.fre=100;
+    NA.fre=1.0;
     if(count == 0){
         printf("No content detected.\n");
         return 2;
@@ -82,12 +84,14 @@ int main(int argc, char *argv[]){
         list[i+count].fre = (*min_0).fre + (*min_1).fre;
     }
 
+    double avebit=0, snentropy=0;
     for(i=0; i<count; i++){
         cody(i);
-    }
-    for(i=0; i<count; i++){
         reverse(list[i].code);
+        avebit += strlen(list[i].code)*list[i].fre;
+        snentropy += -list[i].fre*log2(list[i].fre);
     }
+
     printf("count=%d\n", count);
     for(i=0; i<count; i++){
         if(list[i].chr == 9){
@@ -106,7 +110,9 @@ int main(int argc, char *argv[]){
             printf("%c:\t%s\n", list[i].chr, list[i].code);
         }
     }
-    
+    printf("Averange bits: %.2f\n", avebit);
+    printf("Compress ratio: %.2f\n", avebit/8);
+    printf("Shannon entropy: %.2f\n", snentropy);
     return 0;
 }
 
