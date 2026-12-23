@@ -1,5 +1,6 @@
 #include<stdio.h>
 #include<string.h>
+#include<math.h>
 
 struct single_char{
         char chr;
@@ -7,13 +8,20 @@ struct single_char{
         double fre;
         int pos, parent;
         char code[128];
-    } list[256], temp;
-char s_temp[9];
+    } list[256], temp, check_list[128]={0};
+
+char char_temp[9]={0};
+char int_temp[33]={0};
+
+unsigned char byte=0;
+unsigned short count=0;
 
 void cody(int x);
 void reverse(char *a);
 char *c_char(char a);
 char *c_int(unsigned int a);
+void write(char buffer[], FILE *wp);
+void final_write(FILE *wp);
 
 int main(void){
     int i, j, r_ch;
@@ -24,7 +32,7 @@ int main(void){
         list[i].code[0] = '*';
     }
 
-    FILE *fp = fopen("D:\\Code\\Jepress\\sample\\text_1.txt", "r");                     //Read the file.
+    FILE *fp = fopen("D:\\Code\\Jepress\\sample\\text1.txt", "r");                     //Read the file.
     if(fp == NULL){
         printf("Failed to open the file!\n");
         return 1;
@@ -32,7 +40,7 @@ int main(void){
     while((r_ch = fgetc(fp)) != EOF){
         list[r_ch].times++;
     }
-    fclose(fp);
+
 
     for(i=0; i<128; i++){                               //Sort and calculate.
         for(j=1; j<128-i; j++){
@@ -44,7 +52,7 @@ int main(void){
         }
     }
 
-    unsigned long int sum=0;
+    unsigned long int sum=0;                            //Calculate the sum and frequencies. 
     int r_count = 0;
     for(i=0; i<128; i++){
         sum += list[i].times;
@@ -57,7 +65,7 @@ int main(void){
             r_count++;
     }
 
-    struct single_char NA, *min_0, *min_1;
+    struct single_char NA, *min_0, *min_1;              //Huffman code.
     NA.fre=100;
     if(r_count == 0){
         printf("No content detected.\n");
@@ -65,6 +73,8 @@ int main(void){
     }
     if(r_count == 1){
         list[0].pos = 0;
+        list[0].code[0]='1';
+        list[0].code[0]='\0';
     }
     for(i=0; i<r_count-1; i++){
         min_0 = &NA; min_1 = &NA;
@@ -99,32 +109,27 @@ int main(void){
         return 1;
     }
 
-    //I just stopped here to come up with a certain way to make the dictionary.
-    int count=0, num=0;
-    unsigned char byte=0;
-    char *ch;
-    while(input[num][0] != '\0'){
-        ch = input[num];
-        while(*ch!='\0'){
-            if(count==8){
-                fwrite(&byte, sizeof(unsigned char), 1, wp);
-                count=0;
-                byte=0;
-            }
-            byte = (byte << 1) | (*ch - '0');
-            ch++;
-            count++;
-        }
-        num++;
+    write(c_int(sum), wp);                                              //File header
+    write(c_char(r_count), wp);
+    for(i=0; i<r_count; i++){
+        write(c_char(list[i].chr), wp);
+        write(c_char(strlen(list[i].code)), wp);
+        write(list[i].code, wp);
+        check_list[list[i].chr].chr = list[i].chr;
+        strcpy(check_list[list[i].chr].code, list[i].code);
     }
-    
-    if(count != 0){
-        byte = (byte << (8-count));
-        fwrite(&byte, sizeof(unsigned char), 1, wp);
+
+    rewind(fp);                                                         //Write the file.
+    while((r_ch = fgetc(fp)) != EOF){
+        write(check_list[r_ch].code, wp);
     }
+    final_write(wp);
+
+    printf("Compression ratio: %.2f%%\n", (double)ftell(wp)/ftell(fp)*100);
+    fclose(fp);
     fclose(wp); 
 
-    return;
+    return 0;
 }
 
 void cody(int x){
@@ -140,7 +145,6 @@ void cody(int x){
     strcat(list[x].code, list[list[x].parent].code);
     return;
 }
-
 void reverse(char *a){
     char *p=a, *q=a+strlen(a)-1, temp;
     while(p<q){
@@ -155,33 +159,54 @@ void reverse(char *a){
 char *c_char(char a){
     char c_char[9]={0};
     c_char[0]='0';
-    unsigned pow=64;
+    unsigned power = pow(2, 6);
     for(int i=1; i<8; i++){
-        if(a>=pow){
+        if(a>=power){
             c_char[i]='1';
-            a -= pow;
+            a -= power;
         }
         else{
             c_char[i]='0';
         }
-        pow /= 2;
+        power /= 2;
     }
-    strcpy(s_temp, c_char);
-    return s_temp;
+    strcpy(char_temp, c_char);
+    return char_temp;
 }
 char *c_int(unsigned int a){
-    char c_int[9]={0};
-    unsigned int pow=128;
-    for(int i=0; i<8; i++){
-        if(a>=pow){
+    char c_int[33]={0};
+    unsigned int power = pow(2, 31);
+    for(int i=0; i<32; i++){
+        if(a>=power){
             c_int[i]='1';
-            a -= pow;
+            a -= power;
         }
         else{
             c_int[i]='0';
         }
-        pow /= 2;
+        power /= 2;
     }
-    strcpy(s_temp, c_int);
-    return s_temp;
+    strcpy(int_temp, c_int);
+    return int_temp;
+}
+
+void write(char buffer[], FILE *wp){
+    char *ch=buffer;
+    while(*ch!='\0'){
+        if(count==8){
+            fwrite(&byte, sizeof(unsigned char), 1, wp);
+            count=0;
+            byte=0;
+        }
+        byte = (byte << 1) | (*ch - '0');
+        ch++;
+        count++;
+    }
+    return;
+}
+void final_write(FILE *wp){
+    if(count != 0){
+        byte = (byte << (8-count));
+        fwrite(&byte, sizeof(unsigned char), 1, wp);
+    }
 }
