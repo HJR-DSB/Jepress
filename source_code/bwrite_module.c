@@ -1,14 +1,17 @@
 #include<stdio.h>
 #include<string.h>
 #include<math.h>
+#include<malloc.h>
+
+#define MAX_CHAR 128
 
 struct single_char{
         char chr;
         unsigned long int times;
         double fre;
         int pos, parent;
-        char code[128];
-    } list[256], temp, check_list[128]={0};
+        char code[MAX_CHAR];
+    } list[2*MAX_CHAR], temp, check_list[MAX_CHAR]={0};
 
 char char_temp[9]={0};
 char int_temp[33]={0};
@@ -23,16 +26,16 @@ char *c_int(unsigned int a);
 void write(char buffer[], FILE *wp);
 void final_write(FILE *wp);
 
-int main(void){
+int main(int argc, char *argv[]){
     int i, j, r_ch;
-    for(i=0; i<256; i++){
+    for(i=0; i<2*MAX_CHAR; i++){
         list[i].chr = i;
         list[i].times = 0;
         list[i].parent = (list[i].pos = -1);
         list[i].code[0] = '*';
     }
 
-    FILE *fp = fopen("D:\\Code\\Jepress\\sample\\text1.txt", "r");                     //Read the file.
+    FILE *fp = fopen(argv[1], "r");                     //Read the file.
     if(fp == NULL){
         printf("Failed to open the file!\n");
         return 1;
@@ -42,8 +45,8 @@ int main(void){
     }
 
 
-    for(i=0; i<128; i++){                               //Sort and calculate.
-        for(j=1; j<128-i; j++){
+    for(i=0; i<MAX_CHAR; i++){                               //Sort and calculate.
+        for(j=1; j<MAX_CHAR-i; j++){
             if(list[j].times>list[j-1].times){
                 temp = list[j];
                 list[j] = list[j-1];
@@ -54,13 +57,13 @@ int main(void){
 
     unsigned long int sum=0;                            //Calculate the sum and frequencies. 
     int r_count = 0;
-    for(i=0; i<128; i++){
+    for(i=0; i<MAX_CHAR; i++){
         sum += list[i].times;
     }
-    for(i=0; i<128; i++){
+    for(i=0; i<MAX_CHAR; i++){
         list[i].fre = list[i].times/(double)sum*100;
     }
-    for(i=0; i<128; i++){
+    for(i=0; i<MAX_CHAR; i++){
         if(list[i].times!=0)
             r_count++;
     }
@@ -102,8 +105,15 @@ int main(void){
         reverse(list[i].code);
     }
 
-
-    FILE *wp = fopen("D:\\Code\\Jepress\\sample\\write.jprs", "wb");    //Make up the dictionary
+    char *out_path = malloc(sizeof(argv[1]) + 4), *suffix = out_path;    //Make up the dictionary
+    strcpy(out_path, argv[1]);
+    suffix = out_path + strlen(out_path);
+        while(*suffix != '.'){
+            *suffix = '\0';
+            suffix--;
+        }
+        strcat(suffix, "jprs");
+    FILE *wp = fopen(out_path, "wb");
     if(wp == NULL){
         printf("Unable to open the file!\n");
         return 1;
