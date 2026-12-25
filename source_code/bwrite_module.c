@@ -22,7 +22,7 @@ unsigned short count=0;
 void cody(int x);
 void reverse(char *a);
 char *c_char(char a);
-char *c_int(unsigned int a);
+char *w_int(unsigned int a);
 void write(char buffer[], FILE *wp);
 void final_write(FILE *wp);
 
@@ -115,11 +115,11 @@ int main(int argc, char *argv[]){
         strcat(suffix, "jprs");
     FILE *wp = fopen(out_path, "wb");
     if(wp == NULL){
-        printf("Unable to open the file!\n");
+        printf("Failed to create the file!\n");
         return 1;
     }
 
-    write(c_int(sum), wp);                                              //File header
+    write(w_int(sum), wp);                                              //File header
     write(c_char(r_count), wp);
     for(i=0; i<r_count; i++){
         write(c_char(list[i].chr), wp);
@@ -136,6 +136,7 @@ int main(int argc, char *argv[]){
     final_write(wp);
 
     printf("Compression ratio: %.2f%%\n", (double)ftell(wp)/ftell(fp)*100);
+    printf("Total letters:%lu\n", sum);
     fclose(fp);
     fclose(wp); 
 
@@ -183,20 +184,20 @@ char *c_char(char a){
     strcpy(char_temp, c_char);
     return char_temp;
 }
-char *c_int(unsigned int a){
-    char c_int[33]={0};
+char *w_int(unsigned int a){
+    char w_int[33]={0};
     unsigned int power = pow(2, 31);
     for(int i=0; i<32; i++){
         if(a>=power){
-            c_int[i]='1';
+            w_int[i]='1';
             a -= power;
         }
         else{
-            c_int[i]='0';
+            w_int[i]='0';
         }
         power /= 2;
     }
-    strcpy(int_temp, c_int);
+    strcpy(int_temp, w_int);
     return int_temp;
 }
 
