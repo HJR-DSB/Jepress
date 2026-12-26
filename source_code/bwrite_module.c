@@ -37,7 +37,7 @@ int main(int argc, char *argv[]){
 
     FILE *fp = fopen(argv[1], "r");                     //Read the file.
     if(fp == NULL){
-        printf("Failed to open the file!\n");
+        printf("<Erorr> Failed to open the file!\n");
         return 1;
     }
     while((r_ch = fgetc(fp)) != EOF){
@@ -56,7 +56,7 @@ int main(int argc, char *argv[]){
     }
 
     unsigned long int sum=0;                            //Calculate the sum and frequencies. 
-    int r_count = 0;
+    int tot_char = 0;
     for(i=0; i<MAX_CHAR; i++){
         sum += list[i].times;
     }
@@ -65,43 +65,43 @@ int main(int argc, char *argv[]){
     }
     for(i=0; i<MAX_CHAR; i++){
         if(list[i].times!=0)
-            r_count++;
+            tot_char++;
     }
 
     struct single_char NA, *min_0, *min_1;              //Huffman code.
     NA.fre=100;
-    if(r_count == 0){
-        printf("No content detected.\n");
+    if(tot_char == 0){
+        printf("<Erorr> No content is detected!\n");
         return 2;
     }
-    if(r_count == 1){
+    if(tot_char == 1){
         list[0].pos = 0;
         list[0].code[0]='1';
-        list[0].code[0]='\0';
+        list[0].code[1]='\0';
     }
-    for(i=0; i<r_count-1; i++){
+    for(i=0; i<tot_char-1; i++){
         min_0 = &NA; min_1 = &NA;
-        for(j=0; j<r_count+i; j++){
+        for(j=0; j<tot_char+i; j++){
             if((list[j].fre <= (*min_0).fre) && (list[j].pos == -1)){
                 min_0 = &list[j];
             }
         }
         (*min_0).pos = 0;
-        (*min_0).parent = r_count+i;
-        for(j=0; j<r_count+i; j++){
+        (*min_0).parent = tot_char+i;
+        for(j=0; j<tot_char+i; j++){
             if((list[j].fre <= (*min_1).fre) && (list[j].pos == -1)){
                 min_1 = &list[j];
             }
         }
         (*min_1).pos = 1;
-        (*min_1).parent = r_count+i;
-        list[i+r_count].fre = (*min_0).fre + (*min_1).fre;
+        (*min_1).parent = tot_char+i;
+        list[i+tot_char].fre = (*min_0).fre + (*min_1).fre;
     }
 
-    for(i=0; i<r_count; i++){
+    for(i=0; i<tot_char; i++){
         cody(i);
     }
-    for(i=0; i<r_count; i++){
+    for(i=0; i<tot_char; i++){
         reverse(list[i].code);
     }
 
@@ -115,13 +115,13 @@ int main(int argc, char *argv[]){
         strcat(suffix, "jprs");
     FILE *wp = fopen(out_path, "wb");
     if(wp == NULL){
-        printf("Failed to create the file!\n");
+        printf("<Erorr> Failed to create the file!\n");
         return 1;
     }
 
     write(w_int(sum), wp);                                              //File header
-    write(c_char(r_count), wp);
-    for(i=0; i<r_count; i++){
+    write(c_char(tot_char), wp);
+    for(i=0; i<tot_char; i++){
         write(c_char(list[i].chr), wp);
         write(c_char(strlen(list[i].code)), wp);
         write(list[i].code, wp);
@@ -135,8 +135,8 @@ int main(int argc, char *argv[]){
     }
     final_write(wp);
 
-    printf("Compression ratio: %.2f%%\n", (double)ftell(wp)/ftell(fp)*100);
-    printf("Total letters:%lu\n", sum);
+    printf("<Note> Compression successful.\n");
+    printf("<Note> Compression ratio: %.2f%%\n", (double)ftell(wp)/ftell(fp)*100);
     fclose(fp);
     fclose(wp); 
 
